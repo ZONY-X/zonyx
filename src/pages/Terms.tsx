@@ -153,6 +153,8 @@ Unauthorized operation may constitute a material breach of the applicable Trip R
 
 The Reservation’s Trip Rental Agreement governs responsibility for loss, damage, claims, bodily injury, death, property damage, and other consequences arising from unauthorized operation.
 
+For unauthorized driver violations or material misrepresentation or prohibited straw rentals under the applicable Trip Rental Agreement, ZONYX may assess a violation fee of up to USD $400 per reservation, determined on a case-by-case basis at ZONYX’s reasonable discretion according to the nature, severity, duration, and circumstances of the violation, subject to applicable law. This fee does not limit Guest’s liability for separately recoverable damages, losses, reasonable administrative or recovery expenses, or other authorized charges. All or part of the security deposit may be applied to amounts lawfully owed, with any remaining balance released or refunded following reconciliation. No duplicate recovery is permitted.
+
 ⸻
 
 9. NO SUBLEASING, RE-RENTING OR TRANSFER
@@ -866,10 +868,10 @@ export default function Terms() {
             <h1 className="mb-4 font-display text-4xl font-bold tracking-wide md:text-5xl lg:text-6xl">
               ZONYX TERMS OF SERVICE
             </h1>
-            <p className="mb-4 font-display text-sm font-semibold tracking-[0.2em] text-primary">Version 2.1</p>
+            <p className="mb-4 font-display text-sm font-semibold tracking-[0.2em] text-primary">Version 2.2</p>
             <div className="space-y-1 font-display text-xs tracking-wide text-muted-foreground md:text-sm">
-              <p>Effective Date: September 13, 2026</p>
-              <p>Last Updated: September 13, 2026</p>
+              <p>Effective Date: November 30, 2026</p>
+              <p>Last Updated: November 30, 2026</p>
             </div>
           </header>
 
