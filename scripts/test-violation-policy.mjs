@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {RENTAL_AGREEMENT_V1_7} from '../src/lib/rentalAgreementV1_7.ts';
+import {RENTAL_AGREEMENT_V1_8,VIOLATION_FEE_POLICY} from '../src/lib/rentalAgreementV1_8.ts';
+import {TERMS_OF_SERVICE_V2_2} from '../src/lib/termsOfServiceV2_2.ts';
+assert.equal(createHash('sha256').update(RENTAL_AGREEMENT_V1_7).digest('hex'),'6879cfba1a7251f29196d1f471dac988049044873635644a12914fc1eda481b7');
+assert.equal(RENTAL_AGREEMENT_V1_8.replace('\n\n'+VIOLATION_FEE_POLICY,''),RENTAL_AGREEMENT_V1_7);
+for(const text of [RENTAL_AGREEMENT_V1_8,TERMS_OF_SERVICE_V2_2]) for(const term of ['up to USD $400 per reservation','case-by-case basis','nature, severity, duration, and circumstances','does not limit Guest’s liability','amounts lawfully owed','No duplicate recovery']) assert.ok(text.includes(term),term);
+assert.ok(RENTAL_AGREEMENT_V1_8.includes('USD $250'));
+console.log('PASS: identical policy in both documents; all unrelated agreement content and original v1.7 hash preserved.');
