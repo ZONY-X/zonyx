@@ -1,0 +1,23 @@
+DO $test$
+DECLARE g public.profiles%ROWTYPE; v public.vehicles%ROWTYPE; a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); out_id uuid; summary jsonb; before_hash text; master public.rental_agreement_versions%ROWTYPE;
+BEGIN
+ SELECT md5(string_agg(id::text||document_hash||accepted_at::text,'' ORDER BY id)) INTO before_hash FROM public.booking_rental_agreements WHERE accepted_at IS NOT NULL;
+ SELECT * INTO g FROM public.profiles WHERE NOT is_admin ORDER BY created_at LIMIT 1;
+ SELECT * INTO v FROM public.vehicles ORDER BY created_at LIMIT 1;
+ SELECT * INTO master FROM public.rental_agreement_versions WHERE version='1.8';
+ IF master.canonical_body NOT LIKE '%up to USD $400 per reservation%' OR master.content_hash<>encode(extensions.digest(master.canonical_body,'sha256'),'hex') THEN RAISE EXCEPTION 'Canonical master mismatch'; END IF;
+ summary:=jsonb_build_object('reservation_number','POLICY-TEST','vehicle_id',v.id,'host_profile_id',v.host_profile_id,'start_date','2045-01-01','end_date','2045-01-02','pickup_time','10:00','dropoff_time','10:00','pickup_location','Miami','dropoff_location','Miami','rental_days',1,'daily_rate_cents',10000,'subtotal_cents',10000,'service_fee_cents',0,'taxes_cents',0,'final_total_cents',10000,'currency','usd','authorization_hold_amount_cents',50000,'mileage_calculation_method','per_day_non_cumulative','included_mileage_allowance',100,'additional_mile_rate_cents',100,'authorized_drivers','[]'::jsonb,'additional_booking_specific_terms','None','pricing_rule_version','started_24_hour_periods_v1','primary_authorized_driver',jsonb_build_object('legal_name','Synthetic Primary Driver'),'additional_authorized_drivers','[]'::jsonb,'fulfillment_method','pickup','terms_of_service_version','2.2','terms_of_service_hash','177f3fbdcb0beb1de8a7a6d52cca03a3a9b6ab1af1ee7d27a5bf3db51e999a47');
+ INSERT INTO public.booking_rental_agreements(id,proposed_booking_id,master_agreement_id,master_version,guest_profile_id,guest_auth_user_id,trip_financial_summary,rendered_text,document_hash,idempotency_key,preparation_expires_at) VALUES(a,b,master.id,master.version,g.id,g.user_id,summary,'Additional Authorized Driver(s): None',repeat('a',64),'policy-test',now()+interval '1 hour');
+ BEGIN PERFORM public.accept_prepared_rental_agreement(a,repeat('a',64),false,true,g.user_id,'127.0.0.1','test'); RAISE EXCEPTION 'Missing terms accepted'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'You must accept the ZONYX Terms of Service before booking.' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.accept_prepared_rental_agreement(a,repeat('a',64),true,false,g.user_id,'127.0.0.1','test'); RAISE EXCEPTION 'Missing agreement accepted'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'You must accept the booking-specific ZONYX Rental Agreement before booking.' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.accept_prepared_rental_agreement(a,repeat('b',64),true,true,g.user_id,'127.0.0.1','test'); RAISE EXCEPTION 'Wrong hash accepted'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Rental Agreement document changed. Review it again.' THEN RAISE; END IF; END;
+ UPDATE public.booking_rental_agreements SET trip_financial_summary=summary-'terms_of_service_hash' WHERE id=a;
+ BEGIN PERFORM public.accept_prepared_rental_agreement(a,repeat('a',64),true,true,g.user_id,'127.0.0.1','test'); RAISE EXCEPTION 'Wrong terms hash accepted'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'Terms of Service changed. Review the current terms before booking.' THEN RAISE; END IF; END;
+ UPDATE public.booking_rental_agreements SET trip_financial_summary=summary WHERE id=a;
+ out_id:=public.accept_prepared_rental_agreement(a,repeat('a',64),true,true,g.user_id,'127.0.0.1','test');
+ IF out_id<>b OR NOT EXISTS(SELECT 1 FROM public.booking_rental_agreements WHERE id=a AND accepted_at IS NOT NULL) THEN RAISE EXCEPTION 'Acceptance failed'; END IF;
+ IF public.accept_prepared_rental_agreement(a,repeat('a',64),true,true,g.user_id,'127.0.0.1','test')<>b THEN RAISE EXCEPTION 'Acceptance replay failed'; END IF;
+ IF (SELECT count(*) FROM public.bookings WHERE id=b)<>1 THEN RAISE EXCEPTION 'Duplicate booking'; END IF;
+ IF before_hash<>(SELECT md5(string_agg(id::text||document_hash||accepted_at::text,'' ORDER BY id)) FROM public.booking_rental_agreements WHERE accepted_at IS NOT NULL AND id<>a) THEN RAISE EXCEPTION 'Historical evidence changed'; END IF;
+ BEGIN UPDATE public.booking_rental_agreements SET rendered_text='changed' WHERE id=a; RAISE EXCEPTION 'Immutable record changed'; EXCEPTION WHEN raise_exception THEN IF SQLERRM='Immutable record changed' THEN RAISE; END IF; END;
+END $test$;

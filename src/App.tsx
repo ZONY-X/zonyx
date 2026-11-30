@@ -33,6 +33,7 @@ const OperationsDashboard = lazy(() => import("./pages/OperationsDashboard"));
 const OperationsTripReceipt = lazy(() => import("./pages/OperationsTripReceipt"));
 const Terms = lazy(() => import("./pages/Terms"));
 const HouseRules = lazy(() => import("./pages/HouseRules"));
+const RentalAgreementPolicy = lazy(() => import("./pages/RentalAgreementPolicy"));
 const BookingRentalAgreement = lazy(() => import("./pages/BookingRentalAgreement"));
 const DriverEligibility = lazy(() => import("./pages/DriverEligibility"));
 import TripReceipt from "@/pages/TripReceipt";
@@ -98,6 +99,7 @@ const App = () => (
               <Route path="/booking/cancel" element={<BookingCancel />} />
               {(import.meta.env.VITE_PAYPAL_INTERNAL_CHECKOUT_ENABLED === "true" || (import.meta.env.VITE_PAYPAL_CUSTOMER_CHECKOUT_ENABLED === "true" && import.meta.env.VITE_PAYPAL_STANDARD_CHECKOUT_ENABLED === "true")) && <Route path="/booking/paypal/return" element={<PayPalReturn />} />}
               <Route path="/terms" element={<Terms />} />
+              <Route path="/rental-agreement" element={<RentalAgreementPolicy />} />
               <Route path="/house-rules" element={<HouseRules />} />
               <Route path="/booking/:bookingId/agreement" element={<ProtectedRoute><BookingRentalAgreement /></ProtectedRoute>} />
               <Route path="/driver-eligibility" element={<DriverEligibility />} />

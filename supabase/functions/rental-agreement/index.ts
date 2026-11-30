@@ -1,3 +1,4 @@
+import { TERMS_OF_SERVICE_VERSION, TERMS_OF_SERVICE_V2_2 } from '../../../src/lib/termsOfServiceV2_2.ts';
 import { bookingTestMode } from "../_shared/booking-test-mode.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -6,10 +7,10 @@ import {
   RENTAL_AGREEMENT_EFFECTIVE_AT,
   RENTAL_AGREEMENT_MASTER_ID,
   RENTAL_AGREEMENT_TITLE,
-  RENTAL_AGREEMENT_V1_6,
+  RENTAL_AGREEMENT_V1_8,
   RENTAL_AGREEMENT_VERSION,
-  renderRentalAgreementV1_6,
-} from "../../../src/lib/rentalAgreementV1_6.ts";
+  renderRentalAgreementV1_8,
+} from "../../../src/lib/rentalAgreementV1_8.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -74,6 +75,12 @@ serve(async (request) => {
     const serviceClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: userData, error: userError } = await userClient.auth.getUser(authorization.replace(/^Bearer\s+/i, ""));
     if (userError || !userData.user) return json(401, { error: "Invalid auth session." });
+
+    if (userData.user.is_anonymous) {
+      if (Deno.env.get("GUEST_CHECKOUT_ENABLED") !== "true") return json(403, { error: "Guest checkout is unavailable." });
+      const { error } = await serviceClient.rpc("assert_guest_checkout_contact", { _user_id: userData.user.id });
+      if (error) return json(409, { error: "Complete guest contact details before reviewing your agreement." });
+    }
 
     const input = await request.json() as PrepareInput | AcceptInput;
     if (input.action === "accept") {
@@ -238,6 +245,7 @@ serve(async (request) => {
     const summary = {
       agreement_version_id: RENTAL_AGREEMENT_MASTER_ID,
       agreement_version: RENTAL_AGREEMENT_VERSION,
+      terms_of_service_version: TERMS_OF_SERVICE_VERSION, terms_of_service_hash: await sha256(TERMS_OF_SERVICE_V2_2),
       agreement_effective_at: RENTAL_AGREEMENT_EFFECTIVE_AT,
       guest_profile_id: profile.id,
       guest_auth_user_id: userData.user.id,
@@ -270,7 +278,7 @@ serve(async (request) => {
       `Promo / discount: ${normalizedPromoCode ? `${normalizedPromoCode} (-${money(promoDiscountCents)})` : "None"}`,
       `Final agreed rental total: ${money(finalTotalCents)} USD`,
     ].join("\n");
-    const renderedText = renderRentalAgreementV1_6({
+    const renderedText = renderRentalAgreementV1_8({
       agreementId, accountId: userData.user.id, guestProfileId: profile.id, guestLegalName, bookingId: `${reservationNumber} / ${proposedBookingId}`,
       vehicle: `${vehicle.year} / ${vehicle.brand} / ${vehicle.name} / ${vehicle.vehicle_identifier}`,
       vehicleVin: vehicle.vin,
@@ -283,18 +291,18 @@ serve(async (request) => {
       primaryAuthorizedDriver:guestLegalName,additionalAuthorizedDrivers:additionalAuthorizedDrivers.map(driver=>driver.legal_name),reservationSpecificProtection:reservationSpecificProtection?"CarInsuRent Rental Vehicle Excess Protection":"None",additionalBookingSpecificTerms: "None",
     });
     const documentHash = await sha256(renderedText);
-    const masterHash = await sha256(RENTAL_AGREEMENT_V1_6);
+    const masterHash = await sha256(RENTAL_AGREEMENT_V1_8);
 
     const { error: masterError } = await serviceClient.from("rental_agreement_versions").insert({
       id: RENTAL_AGREEMENT_MASTER_ID, version: RENTAL_AGREEMENT_VERSION, title: RENTAL_AGREEMENT_TITLE,
-      canonical_body: RENTAL_AGREEMENT_V1_6, content_hash: masterHash,
+      canonical_body: RENTAL_AGREEMENT_V1_8, content_hash: masterHash,
       effective_at: RENTAL_AGREEMENT_EFFECTIVE_AT, status: "published",
     });
     if (masterError?.code === "23505") {
       const { data: existingMaster, error: existingMasterError } = await serviceClient.from("rental_agreement_versions")
         .select("id,version,content_hash,status").eq("version", RENTAL_AGREEMENT_VERSION).maybeSingle();
       if (existingMasterError || !existingMaster || existingMaster.id !== RENTAL_AGREEMENT_MASTER_ID || existingMaster.content_hash !== masterHash || existingMaster.status !== "published") {
-        throw new Error("Published Rental Agreement v1.6 does not match the internal authoritative source.");
+        throw new Error("Published Rental Agreement v1.8 does not match the internal authoritative source.");
       }
     } else if (masterError) {
       throw masterError;
