@@ -1,0 +1,10 @@
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import {PayPalClient} from '../_shared/paypal-client.ts';
+import {standaloneHttp} from '../_shared/standalone-paypal-link.ts';
+import {standaloneVaultFirst} from '../_shared/standalone-vault-first.ts';
+const LIVE='https://fazzuetfwwfiqehpnjky.supabase.co';
+if(Deno.env.get('SUPABASE_URL')!==LIVE||Deno.env.get('PAYPAL_ENVIRONMENT')!=='live')throw Error('Existing ZONYX LIVE PayPal account required.');
+const settings:Record<string,string>={STANDALONE_CARD_RETURN_URL:'https://www.gozonyx.com/model3-period-payment.html',STANDALONE_PAYPAL_LINKS_ENABLED:'true',STANDALONE_PAYPAL_CAPTURE_ENABLED:'true',STANDALONE_PAYPAL_LIVE_APPROVED:'true'};
+const env=(n:string)=>settings[n]??Deno.env.get(n);
+const db=createClient(LIVE,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+Deno.serve(standaloneHttp(standaloneVaultFirst(db,env,()=>new PayPalClient(env),'18d530f1-997e-417b-940d-2174587b77a2')));
