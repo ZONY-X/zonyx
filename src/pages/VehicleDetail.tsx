@@ -4,9 +4,9 @@ import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { RentalContact, RentalQuestions } from "@/components/seo/RentalContact";
-import { vehicleCopy, vehicleSchema } from "@/lib/seoContent.mjs";
+import { PHONE_HREF, PHONE_LABEL, vehicleCopy, vehicleSchema } from "@/lib/seoContent.mjs";
 import { Seo } from "@/components/seo/Seo";
 import { getVehicleCanonicalPath, isVehicleUuid, resolveVehicleReference } from "@/lib/vehicleSlug.mjs";
 
@@ -119,6 +119,12 @@ export default function VehicleDetail() {
   const remainingImages = displayImages.slice(3);
   const vehicleName = `${vehicle.year} ${vehicle.brand} ${vehicle.name}`;
   const vehicleUrl = getVehicleCanonicalPath(vehicle, publicVehicles);
+  const isCybertruckAdVehicle = vehicle.vehicle_identifier === "ZONYX-CT-AWD-001";
+  const reserveByPhone = (
+    <a href={PHONE_HREF} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 border border-white/40 px-4 text-center text-sm font-semibold text-white hover:border-[hsl(var(--home-teal))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+      <Phone aria-hidden="true" className="h-4 w-4" /> Reserve by phone · {PHONE_LABEL}
+    </a>
+  );
   const vehicleImage = heroImage.startsWith("http") ? heroImage : `https://www.gozonyx.com${heroImage}`;
   const copy = vehicleCopy(vehicle);
   const vehicleDescription = copy.description;
@@ -139,7 +145,7 @@ export default function VehicleDetail() {
             <Button size="lg" asChild className="zonyx-vehicle-primary w-full rounded-none uppercase tracking-[0.14em] shadow-none">
               <Link to={`/booking/${vehicle.id}${location.search}`}>Check availability <ArrowRight /></Link>
             </Button>
-            <RentalContact compact vehicle={vehicle.name} />
+            {isCybertruckAdVehicle ? reserveByPhone : <RentalContact compact vehicle={vehicle.name} />}
             <p className="text-sm text-white/60">Select your dates to review availability and your full rental total before payment.</p>
           </div>
 
@@ -229,7 +235,7 @@ export default function VehicleDetail() {
               <Button size="lg" asChild className="zonyx-vehicle-primary mt-7 w-full rounded-none uppercase tracking-[0.14em] shadow-none">
                 <Link to={`/booking/${vehicle.id}${location.search}`}>Check availability <ArrowRight /></Link>
               </Button>
-              <RentalContact compact vehicle={vehicle.name} />
+              {isCybertruckAdVehicle ? reserveByPhone : <RentalContact compact vehicle={vehicle.name} />}
             </aside>
           </div>
           <RentalQuestions />
