@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { planZonyxCheckout } from "./zonyx-pay/checkout-plan";
 export type PaymentProvider = "stripe" | "paypal" | "square" | (string & {});
 export type RentalCheckoutInput = { bookingId: string; agreementId: string };
 export type RentalCheckout = {
@@ -212,19 +211,16 @@ export async function cancelRentalBooking(input: {bookingId:string;cancelType:st
 }
 
 export async function selectRentalCheckoutProvider(bookingId: string, tester: boolean) {
-  const { data, error } = await supabase.from("booking_payments" as never).select("provider").eq("booking_id", bookingId).maybeSingle();
-  if (error) throw new Error("Existing payment lookup is unavailable. No payment was started.");
-  // ZONYX Pay is the first-party checkout. Provider selection is an internal
-  // acquiring-rail decision; never change rails for an existing payment.
-  const plan = planZonyxCheckout({
-    bookingId,
-    rails: [
-      { provider: "square", enabled: import.meta.env.VITE_SQUARE_INSTALLED === "true" || (import.meta.env.VITE_SQUARE_CHECKOUT_ENABLED === "true" && tester), eligible: true },
-      { provider: "paypal", enabled: internalPayPalCheckoutEnabled(tester), eligible: true },
-    ],
-    existingProvider: (data as {provider?:string} | null)?.provider,
-  });
-  return plan.acquiringRail as "square" | "paypal";
+  // The server owns the active provider and keeps any existing payment on its
+  // original rail. Build flags must never decide where a new payment is routed.
+  const { data, error } = await supabase.functions.invoke("payment-routing", { body: { bookingId } });
+  if (error || (data?.provider !== "paypal" && data?.provider !== "square")) {
+    throw new Error("Secure checkout is unavailable. No new payment was started. Contact ZONYX for help.");
+  }
+  if (data.provider === "paypal" && !internalPayPalCheckoutEnabled(tester)) {
+    throw new Error("Secure checkout is unavailable. No new payment was started. Contact ZONYX for help.");
+  }
+  return data.provider as "paypal" | "square";
 }
 export async function squareAction(input: {action:string;bookingId?:string;agreementId?:string;paymentId?:string;token?:string;reason?:string}, operations = false) {
   const {data:session}=await supabase.auth.getSession();

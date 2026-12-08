@@ -28,7 +28,7 @@ for(const width of [1440,390])test(`Fresh guest checkout and later account activ
   }else if(path.includes('/rest/v1/vehicles'))body=url.searchParams.has('id')?vehicle:[vehicle];
   else if(path.includes('/rest/v1/profiles'))body={id:permanentId,is_admin:false,is_internal_tester:false};
   else if(path.includes('/rest/v1/bookings'))body={grand_total_cents:12000,currency:'usd'};
-  else if(path.includes('/rest/v1/booking_payments'))body=null;
+  else if(path.endsWith('/functions/v1/payment-routing')){expect(accepted).toBe(true);expect(input).toEqual({bookingId});body={provider:'paypal'};}
   else if(path.endsWith('/rpc/calculate_rental_days'))body=1;
   else if(path.endsWith('/rpc/check_vehicle_availability'))body=true;
   else if(path.endsWith('/rpc/get_my_account_capabilities'))body=[{profile_id:permanentId,can_guest:true,can_host:false,can_admin:false}];
@@ -82,6 +82,8 @@ for(const width of [1440,390])test(`Fresh guest checkout and later account activ
  await expect(page.getByRole('heading',{name:'Confirmed',exact:true})).toBeVisible();
  expect(calls.filter(c=>c.path==='/auth/v1/signup')).toHaveLength(1);
  expect(calls.some(c=>c.path==='/auth/v1/token'||c.path==='/auth/v1/verify')).toBe(false);
+ expect(calls.filter(c=>c.path.endsWith('/functions/v1/payment-routing'))).toHaveLength(1);
+ expect(calls.some(c=>c.path.endsWith('/functions/v1/square-checkout'))).toBe(false);
  expect(calls.filter(c=>c.body.action==='capture')).toHaveLength(1);
  expect(calls.filter(c=>c.body.action==='auto-authorize')).toHaveLength(1);
  // The independent post-payment worker is covered against real SQL separately.
