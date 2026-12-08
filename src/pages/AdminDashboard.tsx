@@ -1,8 +1,9 @@
+import { PaymentRuntimeTab } from "@/components/admin/PaymentRuntimeTab";
 import { PartnersTab } from "@/components/admin/PartnersTab";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { Car, ClipboardList, Eye, Receipt, Tag, Users } from "lucide-react";
+import { Car, ClipboardList, CreditCard, Eye, Receipt, Tag, Users } from "lucide-react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { AccountModeGuard } from "@/components/account/AccountModeGuard";
 import { HostBookingsTab } from "@/components/host/HostBookingsTab";
@@ -39,13 +40,14 @@ export default function AdminDashboard() {
         <p className="mt-2 text-sm text-muted-foreground">Bookings, listings, accounts, and platform promotions.</p>
       </div>
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-4 sm:grid-cols-8">
           <TabsTrigger value="partners" aria-label="Partners"><Users className="mr-2 h-4 w-4"/><span className="hidden sm:inline">Partners</span></TabsTrigger>
           <TabsTrigger value="bookings"><ClipboardList className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Bookings</span></TabsTrigger>
           <TabsTrigger value="vehicles"><Car className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Vehicles</span></TabsTrigger>
           <TabsTrigger value="accounts"><Users className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Accounts</span></TabsTrigger>
           <TabsTrigger value="promos"><Tag className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Promo Codes</span></TabsTrigger>
           <TabsTrigger value="financial-inspector"><Eye className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Financial Inspector</span></TabsTrigger>
+          <TabsTrigger value="payments" aria-label="ZONYX Pay"><CreditCard className="mr-2 h-4 w-4" /><span className="hidden sm:inline">ZONYX Pay</span></TabsTrigger>
           <TabsTrigger value="after-trip"><Receipt className="mr-2 h-4 w-4" /><span className="hidden sm:inline">After-Trip</span></TabsTrigger>
         </TabsList>
         <TabsContent value="partners"><PartnersTab /></TabsContent>
@@ -61,6 +63,7 @@ export default function AdminDashboard() {
         </TabsContent>
         <TabsContent value="promos"><PromoCodesTab /></TabsContent>
         <TabsContent value="financial-inspector"><FinancialInspectorTab /></TabsContent>
+        <TabsContent value="payments"><PaymentRuntimeTab /></TabsContent>
         <TabsContent value="after-trip"><AdminAfterTripChargesTab /></TabsContent>
       </Tabs>
     </div>
