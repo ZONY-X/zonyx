@@ -1,10 +1,11 @@
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { MeasurementRuntime } from "./components/MeasurementRuntime";
 const Partners = lazy(() => import("./pages/Partners"));
 const PartnerDashboard = lazy(() => import("./pages/PartnerDashboard"));
+import { GuestAccountNotice } from "./components/guest/GuestAccountNotice";
 import { PartnerReferralTracker } from "./components/PartnerReferralTracker";
 const RenewalCheckout = lazy(() => import("./pages/RenewalCheckout"));
 const SquareCheckout = lazy(() => import("./pages/SquareCheckout"));
-import { lazy, Suspense, useEffect, useRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -20,6 +21,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Fleet = lazy(() => import("./pages/Fleet"));
 const VehicleDetail = lazy(() => import("./pages/VehicleDetail"));
+const GuestAccountAccess = lazy(() => import("./pages/GuestAccountAccess"));
 const Booking = lazy(() => import("./pages/Booking"));
 const BookingSuccess = lazy(() => import("./pages/BookingSuccess"));
 const BookingCancel = lazy(() => import("./pages/BookingCancel"));
@@ -81,6 +83,7 @@ const App = () => (
             <MetaRoutePageViewTracker />
             <PartnerReferralTracker />
             <MeasurementRuntime />
+            <GuestAccountNotice />
             <Suspense fallback={<div role="status" className="min-h-screen bg-black px-6 pt-36 text-center text-white">Loading ZONYX…</div>}>
             <Routes>
               <Route path="/" element={<Index />} />
@@ -90,6 +93,7 @@ const App = () => (
               <Route path="/long-term-rentals" element={<RentalGuide />} />
               <Route path="/fleet" element={<Fleet />} />
               <Route path="/vehicle/:vehicleReference" element={<VehicleDetail />} />
+              <Route path="/booking/access" element={<GuestAccountAccess />} />
               <Route path="/booking/:id" element={<Booking />} />
               <Route path="/booking/confirmed" element={<BookingSuccess />} />
               <Route path="/booking/success" element={<BookingSuccess />} />

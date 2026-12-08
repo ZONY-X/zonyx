@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -11,7 +11,11 @@ import { type CardSession, loadPayPalSdk } from "@/lib/paypal-sdk";
 import StandardCheckout from "./StandardCheckout";
 import { ZonyxPayHeader } from "@/components/rental/ZonyxPayHeader";
 
+const PayPalGuestCheckout = lazy(() => import("./PayPalCheckout"));
+
 export default function PaymentCheckout() {
+  const { user } = useAuth();
+  if (import.meta.env.VITE_GUEST_CHECKOUT_ENABLED === "true" && user?.is_anonymous) return <PayPalGuestCheckout />;
   return import.meta.env.VITE_PAYPAL_STANDARD_CHECKOUT_ENABLED === "true" ? <StandardCheckout /> : <CardCheckout />;
 }
 function CardCheckout() {
