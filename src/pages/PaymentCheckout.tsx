@@ -15,7 +15,12 @@ const PayPalGuestCheckout = lazy(() => import("./PayPalCheckout"));
 
 export default function PaymentCheckout() {
   const { user } = useAuth();
-  if (import.meta.env.VITE_GUEST_CHECKOUT_ENABLED === "true" && user?.is_anonymous) return <PayPalGuestCheckout />;
+  // Customer checkout uses one card submission for both guests and account holders.
+  // Preserve the isolated, legacy card diagnostic when Customer Checkout is off.
+  if (import.meta.env.VITE_PAYPAL_CUSTOMER_CHECKOUT_ENABLED === "true"
+    || (import.meta.env.VITE_GUEST_CHECKOUT_ENABLED === "true" && user?.is_anonymous)) {
+    return <PayPalGuestCheckout />;
+  }
   return import.meta.env.VITE_PAYPAL_STANDARD_CHECKOUT_ENABLED === "true" ? <StandardCheckout /> : <CardCheckout />;
 }
 function CardCheckout() {

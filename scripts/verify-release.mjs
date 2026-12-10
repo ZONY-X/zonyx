@@ -13,7 +13,11 @@ check(panel, /<AlertDialog\s+open=\{confirm\}/, 'processor changes lack the conf
 const booking = read('src/pages/Booking.tsx');
 check(booking, /guestMode\s*&&\s*<GuestCheckoutDetails/, 'guest booking form is missing');
 check(booking, /guestMode\s*\?\s*await saveGuestDetails/, 'guest checkout is not wired to driver details');
-check(read('src/pages/PaymentCheckout.tsx'), /user\?\.is_anonymous\) return <PayPalGuestCheckout/, 'guest PayPal payment path is missing');
+const paymentEntry = read('src/pages/PaymentCheckout.tsx');
+check(paymentEntry, /if\s*\(import\.meta\.env\.VITE_PAYPAL_CUSTOMER_CHECKOUT_ENABLED\s*===\s*"true"[\s\S]*?user\?\.is_anonymous\)\)\s*\{\s*return <PayPalGuestCheckout\s*\/>/, 'customer and guest PayPal checkout no longer share the single-submit card route');
+const cardCheckout = read('src/pages/PayPalCheckout.tsx');
+check(cardCheckout, /action:\s*"capture"[\s\S]*?await finishDeposit\(rentalPaymentId/, 'rental capture is not followed by the automatic deposit attempt');
+check(cardCheckout, /action:\s*"deposit-auto-authorize"[\s\S]*?action:\s*"status"/, 'automatic deposit is not reconciled with the payment receipt');
 check(read('src/lib/payments.ts'), /function selectRentalCheckoutProvider[\s\S]*?invoke\("payment-routing"/, 'checkout no longer follows the active server processor');
 if (process.env.VERCEL_ENV === 'production' && process.env.VITE_GUEST_CHECKOUT_ENABLED !== 'true') {
   throw new Error('ZONYX release blocked: production guest checkout is disabled');
