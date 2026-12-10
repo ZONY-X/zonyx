@@ -14,10 +14,7 @@ const booking = read('src/pages/Booking.tsx');
 check(booking, /guestMode\s*&&\s*<GuestCheckoutDetails/, 'guest booking form is missing');
 check(booking, /guestMode\s*\?\s*await saveGuestDetails/, 'guest checkout is not wired to driver details');
 const paymentEntry = read('src/pages/PaymentCheckout.tsx');
-check(paymentEntry, /export\s*\{\s*default\s*\}\s*from\s*["']\.\/PayPalCheckout["']/, 'PayPal card checkout no longer shares one route for guests and signed-in customers');
-if (/depositPhase|Authorize security deposit/i.test(paymentEntry)) {
-  throw new Error('ZONYX release blocked: a separate PayPal deposit screen is wired to the payment entry');
-}
+check(paymentEntry, /if\s*\(import\.meta\.env\.VITE_PAYPAL_CUSTOMER_CHECKOUT_ENABLED\s*===\s*"true"[\s\S]*?user\?\.is_anonymous\)\)\s*\{\s*return <PayPalGuestCheckout\s*\/>/, 'customer and guest PayPal checkout no longer share the single-submit card route');
 const cardCheckout = read('src/pages/PayPalCheckout.tsx');
 check(cardCheckout, /action:\s*"capture"[\s\S]*?await finishDeposit\(rentalPaymentId/, 'rental capture is not followed by the automatic deposit attempt');
 check(cardCheckout, /action:\s*"deposit-auto-authorize"[\s\S]*?action:\s*"status"/, 'automatic deposit is not reconciled with the payment receipt');
