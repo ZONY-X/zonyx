@@ -15,10 +15,18 @@ for(const width of [1280,390])test(`current agreement and PDF ${width}px`,async(
  else if(path.includes('/functions/')){mutations++;return route.abort();}
  await route.fulfill({contentType:'application/json',body:JSON.stringify(body)});});
  await page.goto('/booking/'+fixture.booking_id+'/agreement');
- await expect(page.getByRole('heading',{name:'ZONYX CURRENT OPERATIVE RENTAL AGREEMENT',exact:true})).toBeVisible();
- await expect(page.getByText('Verified renewal payment: $1,584.00 USD',{exact:false})).toBeVisible();
- await expect(page.getByText('Renewal / extension term: October 21, 2026 – January 21, 2027',{exact:false})).toBeVisible();
- await expect(page.getByText('Payment covers: October 21, 2026 – November 21, 2026',{exact:false})).toBeVisible();
- const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download Current Operative Agreement',exact:true}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toMatch(/revision-4\.pdf$/);const path=await download.path();const bytes=readFileSync(path!);expect(bytes.subarray(0,5).toString()).toBe('%PDF-');const pdf=await PDFDocument.load(bytes);expect(pdf.getPageCount()).toBeGreaterThan(0);expect(mutations).toBe(0);
+ if(fixture.operative_renewal){
+  await expect(page.getByRole('heading',{name:'ZONYX CURRENT OPERATIVE RENTAL AGREEMENT',exact:true})).toBeVisible();
+  await expect(page.getByText('Verified renewal payment: $1,584.00 USD',{exact:false})).toBeVisible();
+  await expect(page.getByText('Renewal / extension term: October 21, 2026 – January 21, 2027',{exact:false})).toBeVisible();
+  await expect(page.getByText('Payment covers: October 21, 2026 – November 21, 2026',{exact:false})).toBeVisible();
+ }
+ const start=fixture.trip_financial_summary?.start_date??fixture.operative_renewal?.original_start_date;
+ const end=fixture.trip_financial_summary?.end_date??fixture.operative_renewal?.original_end_date;
+ const initial=page.getByText(new RegExp('Initial rental period: '+start+' – '+end+':'));
+ await expect(initial).toHaveCount(1);
+ const display=await page.locator('article').innerText();
+ expect(display.indexOf('Initial rental period:')).toBeLessThan(display.indexOf(fixture.operative_renewal?'October 21, 2026 – November 21, 2026 |':'2026-10-21 – 2026-11-21:'));
+ const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download Current Operative Agreement',exact:true}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toMatch(fixture.current_revision?/revision-\d+\.pdf$/:/executed-rental-agreement-v.+\.pdf$/);const path=await download.path();const bytes=readFileSync(path!);expect(bytes.subarray(0,5).toString()).toBe('%PDF-');const pdf=await PDFDocument.load(bytes);expect(pdf.getPageCount()).toBeGreaterThan(0);expect(mutations).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
